@@ -1,0 +1,100 @@
+"""
+InnovFly Framework
+api/admin
+Status: IMPLEMENTED (mínimo)
+FFC: FFC-01
+
+Só o que a especificação do FFC-01 pede: criar/visualizar User, Tenant,
+Application, Membership; conceder acesso de uma Membership a uma
+Application. Nada de dashboard, analytics, billing ou observability UI.
+"""
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from sqlmodel import Session as DBSession
+
+from app.api.admin.deps import require_master_admin
+from app.capabilities.iam.schemas import UserCreate, UserRead
+from app.capabilities.iam import service as iam_service
+from app.capabilities.tenancy.schemas import (
+    ApplicationAccessGrant,
+    ApplicationCreate,
+    ApplicationRead,
+    MembershipCreate,
+    MembershipRead,
+    TenantCreate,
+    TenantRead,
+)
+from app.capabilities.tenancy import service as tenancy_service
+from app.core.database import get_db_session
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_master_admin)])
+
+
+@router.post("/users", response_model=UserRead)
+def create_user(payload: UserCreate, db: DBSession = Depends(get_db_session)) -> UserRead:
+    user = iam_service.create_user(
+        db,
+        email=payload.email,
+        password=payload.password,
+        full_name=payload.full_name,
+        is_master_admin=payload.is_master_admin,
+    )
+    return UserRead.model_validate(user)
+
+
+@router.get("/users", response_model=list[UserRead])
+def list_users(db: DBSession = Depends(get_db_session)) -> list[UserRead]:
+    return [UserRead.model_validate(u) for u in iam_service.list_users(db)]
+
+
+@router.post("/tenants", response_model=TenantRead)
+def create_tenant(payload: TenantCreate, db: DBSession = Depends(get_db_session)) -> TenantRead:
+    tenant = tenancy_service.create_tenant(db, name=payload.name)
+    return TenantRead.model_validate(tenant)
+
+
+@router.get("/tenants", response_model=list[TenantRead])
+def list_tenants(db: DBSession = Depends(get_db_session)) -> list[TenantRead]:
+    return [TenantRead.model_validate(t) for t in tenancy_service.list_tenants(db)]
+
+
+@router.post("/applications", response_model=ApplicationRead)
+def create_application(
+    payload: ApplicationCreate, db: DBSession = Depends(get_db_session)
+) -> ApplicationRead:
+    application = tenancy_service.create_application(db, slug=payload.slug, name=payload.name)
+    return ApplicationRead.model_validate(application)
+
+
+@router.get("/applications", response_model=list[ApplicationRead])
+def list_applications(db: DBSession = Depends(get_db_session)) -> list[ApplicationRead]:
+    return [ApplicationRead.model_validate(a) for a in tenancy_service.list_applications(db)]
+
+
+@router.post("/memberships", response_model=MembershipRead)
+def create_membership(
+    payload: MembershipCreate, db: DBSession = Depends(get_db_session)
+) -> MembershipRead:
+    membership = tenancy_service.create_membership(
+        db, user_id=payload.user_id, tenant_id=payload.tenant_id
+    )
+    return MembershipRead.model_validate(membership)
+
+
+@router.get("/memberships", response_model=list[MembershipRead])
+def list_memberships(db: DBSession = Depends(get_db_session)) -> list[MembershipRead]:
+    return [MembershipRead.model_validate(m) for m in tenancy_service.list_memberships(db)]
+
+
+@router.post("/memberships/{membership_id}/applications")
+def grant_application_access(
+    membership_id: uuid.UUID,
+    payload: ApplicationAccessGrant,
+    db: DBSession = Depends(get_db_session),
+) -> dict:
+    tenancy_service.grant_application_access(
+        db, membership_id=membership_id, application_id=payload.application_id
+    )
+    return {"status": "granted"}

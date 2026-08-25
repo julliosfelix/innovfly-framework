@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "backend"}
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[project]
+name = "innovfly-framework"
+version = "0.2.0"
+description = "InnovFly Framework — FFC-01 (IAM, Tenancy, Platform Authorization)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "pydantic",
+    "email-validator",
+    "sqlmodel",
+    "sqlalchemy",
+    "alembic",
+    "psycopg[binary]",
+    "uvicorn",
+    "passlib[bcrypt]",
+    "bcrypt<4.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
+]
