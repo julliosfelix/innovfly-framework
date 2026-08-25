@@ -18,6 +18,7 @@
 			<a href="/users">Users</a>
 			<a href="/tenants">Tenants</a>
 			<a href="/applications">Applications</a>
+			<a href="/memberships">Memberships</a>
 		</nav>
 		<div class="session">
 			<span>{data.user.email}</span>

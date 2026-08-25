@@ -55,3 +55,12 @@ class MembershipRead(BaseModel):
 
 class ApplicationAccessGrant(BaseModel):
     application_id: uuid.UUID
+
+
+class ApplicationAccessRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    membership_id: uuid.UUID
+    application_id: uuid.UUID
+    created_at: datetime

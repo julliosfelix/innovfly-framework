@@ -1,10 +1,23 @@
 <script lang="ts">
-	import type { PageData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>
 
 <h1>Tenants</h1>
+
+{#if form?.error}
+	<p class="error">{form.error}</p>
+{/if}
+
+<form method="POST" action="?/create" class="create-form">
+	<h2>Novo Tenant</h2>
+	<label>
+		Nome
+		<input type="text" name="name" required />
+	</label>
+	<button type="submit">Criar</button>
+</form>
 
 {#if data.tenants.length === 0}
 	<p>Nenhum Tenant cadastrado.</p>
@@ -30,6 +43,16 @@
 {/if}
 
 <style>
+	.create-form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		max-width: 20rem;
+		margin-bottom: 1.5rem;
+	}
+	.error {
+		color: #b91c1c;
+	}
 	table {
 		border-collapse: collapse;
 		width: 100%;

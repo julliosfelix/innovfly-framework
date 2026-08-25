@@ -78,6 +78,25 @@ def get_membership_for_user_tenant(
     ).first()
 
 
+def list_application_access(
+    db: DBSession, *, membership_id: uuid.UUID
+) -> list[MembershipApplicationAccess]:
+    """
+    Platform Admin FFC-02. Complementa (não corrige) a lacuna de robustez
+    já identificada em grant_application_access — aqui o problema é
+    diferente: antes, não havia nenhum jeito de *consultar* os grants já
+    concedidos a uma Membership, só um has_application_access() booleano
+    para um par específico. O Master Admin operava às cegas.
+    """
+    return list(
+        db.exec(
+            select(MembershipApplicationAccess).where(
+                MembershipApplicationAccess.membership_id == membership_id
+            )
+        ).all()
+    )
+
+
 def has_application_access(
     db: DBSession, *, membership_id: uuid.UUID, application_id: uuid.UUID
 ) -> bool:

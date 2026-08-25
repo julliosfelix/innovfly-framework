@@ -56,14 +56,27 @@ location follows the Public/Private boundary (architecture v5.4.0,
 section 92):
 
 ```text
-innovfly-framework/docs/    → architecture/, development/, adr/ (Framework-level)
+innovfly-framework/docs/    → architecture/, development/, adr/, specifications/ (Framework-level)
 innovfly-comprasfly/docs/   → specifications/, adr/ (Product-level)
 ```
 
-Architecture and Development are generic methodology — safe in a
-PUBLIC repository. Specifications carry real Product data (Shot
-Gastrobar) — must stay in the PRIVATE Product repository. Do not
-collapse both into one shared `docs/` folder.
+`specifications/` is not exclusive to Product repositories. It can exist
+in both, scoped by whoever owns the feature it describes:
+
+- Framework repo → specifications of Framework-owned surfaces (e.g. the
+  Platform Admin), not of any Product.
+- Product repo → specifications of that Product's own functionality.
+
+The category answers the same question ("what should this Product or
+Feature do?") in both places; only the owner of the described feature
+changes. This does not relax the Public/Private boundary: a
+`specifications/` folder inside `innovfly-framework/docs/` must still
+contain zero Product data — the same constraint already applied to
+`architecture/` and `development/`. Architecture and Development are
+generic methodology — safe in a PUBLIC repository. Specifications of a
+Product carry real Product data (Shot Gastrobar) — those must stay in
+the PRIVATE Product repository. Do not collapse Framework and Product
+specs into one shared `docs/` folder.
 
 ## Principle
 Do not use one document for every purpose. Keep Architecture, Development, Specifications and ADRs distinct so humans and AI agents can identify the authoritative source for each question.

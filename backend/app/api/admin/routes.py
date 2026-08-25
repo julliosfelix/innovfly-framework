@@ -14,19 +14,27 @@ X-Tenant-Id/X-Application-Id e uma Membership ativa — o Master Admin
 criado por bootstrap_master_admin não tem (nem precisa ter) Membership
 alguma, e o Platform Admin opera acima do escopo de Tenant/Application.
 /me só reexpõe o que require_master_admin já resolve, sem lógica nova.
+
+/users/{id}/deactivate e GET /memberships/{id}/applications: Platform
+Admin FFC-02 (docs/specifications/platform-admin/FFC-02-provisioning.md).
+Reativação de User é deliberadamente NÃO implementada. Master Admin não
+pode ser inativado por esta operação (nem a si próprio, nem por outro
+Master Admin) — ver CannotDeactivateMasterAdminError em iam/service.py.
 """
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session as DBSession
 
 from app.api.admin.deps import require_master_admin
 from app.capabilities.iam.models import User
 from app.capabilities.iam.schemas import UserCreate, UserRead
 from app.capabilities.iam import service as iam_service
+from app.capabilities.iam.service import CannotDeactivateMasterAdminError
 from app.capabilities.tenancy.schemas import (
     ApplicationAccessGrant,
+    ApplicationAccessRead,
     ApplicationCreate,
     ApplicationRead,
     MembershipCreate,
@@ -60,6 +68,19 @@ def create_user(payload: UserCreate, db: DBSession = Depends(get_db_session)) ->
 @router.get("/users", response_model=list[UserRead])
 def list_users(db: DBSession = Depends(get_db_session)) -> list[UserRead]:
     return [UserRead.model_validate(u) for u in iam_service.list_users(db)]
+
+
+@router.post("/users/{user_id}/deactivate", response_model=UserRead)
+def deactivate_user(user_id: uuid.UUID, db: DBSession = Depends(get_db_session)) -> UserRead:
+    try:
+        user = iam_service.deactivate_user(db, user_id)
+    except CannotDeactivateMasterAdminError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Master Admin não pode ser inativado pela Platform Admin."
+        )
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User não encontrado.")
+    return UserRead.model_validate(user)
 
 
 @router.post("/tenants", response_model=TenantRead)
@@ -111,3 +132,13 @@ def grant_application_access(
         db, membership_id=membership_id, application_id=payload.application_id
     )
     return {"status": "granted"}
+
+
+@router.get("/memberships/{membership_id}/applications", response_model=list[ApplicationAccessRead])
+def list_application_access(
+    membership_id: uuid.UUID, db: DBSession = Depends(get_db_session)
+) -> list[ApplicationAccessRead]:
+    return [
+        ApplicationAccessRead.model_validate(a)
+        for a in tenancy_service.list_application_access(db, membership_id=membership_id)
+    ]
