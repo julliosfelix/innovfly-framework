@@ -7,6 +7,13 @@ FFC: FFC-01
 Só o que a especificação do FFC-01 pede: criar/visualizar User, Tenant,
 Application, Membership; conceder acesso de uma Membership a uma
 Application. Nada de dashboard, analytics, billing ou observability UI.
+
+/me: adicionado pelo Platform Admin FFC-01. GET /internal/context não
+serve para resolver "quem é o usuário atual" aqui porque exige
+X-Tenant-Id/X-Application-Id e uma Membership ativa — o Master Admin
+criado por bootstrap_master_admin não tem (nem precisa ter) Membership
+alguma, e o Platform Admin opera acima do escopo de Tenant/Application.
+/me só reexpõe o que require_master_admin já resolve, sem lógica nova.
 """
 
 import uuid
@@ -15,6 +22,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session as DBSession
 
 from app.api.admin.deps import require_master_admin
+from app.capabilities.iam.models import User
 from app.capabilities.iam.schemas import UserCreate, UserRead
 from app.capabilities.iam import service as iam_service
 from app.capabilities.tenancy.schemas import (
@@ -30,6 +38,11 @@ from app.capabilities.tenancy import service as tenancy_service
 from app.core.database import get_db_session
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_master_admin)])
+
+
+@router.get("/me", response_model=UserRead)
+def get_me(user: User = Depends(require_master_admin)) -> UserRead:
+    return UserRead.model_validate(user)
 
 
 @router.post("/users", response_model=UserRead)

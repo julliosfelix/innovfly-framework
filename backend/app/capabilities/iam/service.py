@@ -74,3 +74,19 @@ def get_valid_session(db: DBSession, token: str) -> AuthSession | None:
     if session is None or not session.is_valid():
         return None
     return session
+
+
+def revoke_session(db: DBSession, token: str) -> None:
+    """
+    Invalida somente a Session correspondente a este token.
+
+    Não estava implementado no FFC-01 original (Session só era criada e
+    lida, nunca apagada). Descoberto como necessidade real ao implementar
+    o logout do Platform Admin FFC-01 — não é mecanismo novo, é o
+    contraponto de authenticate() para o mesmo model já existente.
+    Idempotente: token inexistente não é erro.
+    """
+    session = db.exec(select(AuthSession).where(AuthSession.token == token)).first()
+    if session is not None:
+        db.delete(session)
+        db.commit()
